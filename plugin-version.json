@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
-  "sha256": "3b4eb310672a67821f857e1620b312f925d0bfbc38e80744911e1c7f8beef0df",
-  "message": "Dodatki, menadżer Softcam i aktualizacja DVBAPI."
+  "version": "1.5",
+  "sha256": "752a6c7753d49df31b3e0481b81117cfb8e9b59f83cb678a7bb7b2d0d2006065",
+  "message": "Naprawa crashów Softcam i DVBAPI, własne menu Dodatki, odświeżanie wersji GitHub."
 }
