@@ -1,1 +1,5 @@
-{"version": "1.3", "sha256": "b8d69a0f2f41a5efcc4c99921ff9904dc03d7cd5bb1d1500f7baebf5f1765c09", "message": "Automatyczne sprawdzanie listy i wtyczki, osobne statusy, nowy układ i przywracanie kopii w ustawieniach."}
+{
+  "version": "1.4",
+  "sha256": "3b4eb310672a67821f857e1620b312f925d0bfbc38e80744911e1c7f8beef0df",
+  "message": "Dodatki, menadżer Softcam i aktualizacja DVBAPI."
+}
