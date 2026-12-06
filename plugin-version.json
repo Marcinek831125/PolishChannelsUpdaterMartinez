@@ -1,5 +1,1 @@
-{
-  "version": "1.5",
-  "sha256": "752a6c7753d49df31b3e0481b81117cfb8e9b59f83cb678a7bb7b2d0d2006065",
-  "message": "Naprawa crashów Softcam i DVBAPI, własne menu Dodatki, odświeżanie wersji GitHub."
-}
+{"version": "1.6", "sha256": "967914a5fb8508377edfd18419a052b96a4cfa1130fe7ed12b0c9ad7d4ccb54a", "message": "Sprawdzanie rzeczywistej zawartości listy kanałów."}
