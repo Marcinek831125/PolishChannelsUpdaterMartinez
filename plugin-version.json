@@ -1,1 +1,5 @@
-{"version": "1.6", "sha256": "967914a5fb8508377edfd18419a052b96a4cfa1130fe7ed12b0c9ad7d4ccb54a", "message": "Sprawdzanie rzeczywistej zawartości listy kanałów."}
+{
+  "version": "1.7",
+  "sha256": "9eb1efa8ca9a6258ae42aee904d83bcc165bf10df3c4cbc15b11989c6ecfe807",
+  "message": "Poprawiona weryfikacja listy po restarcie Enigma2."
+}
