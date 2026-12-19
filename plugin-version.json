@@ -1,5 +1,5 @@
 {
-  "version": "1.8",
-  "sha256": "127babaf5317aefbda263a5f0bf8bb455b29673ac12a27b9e988283e76d0ad29",
-  "message": "Nowy wygląd Martinez z bocznym menu, czarnym tłem i turkusowym zaznaczeniem. Strzałki góra i dół zmieniają kategorię, a lewo i prawo przewijają strony. Dodano instalator SoftCam z obsługą źródeł OPKG i kontrolą wyniku instalacji. Zachowano skróty kolorowych przycisków pilota."
+  "version": "1.8.1",
+  "sha256": "a014d5cd31c7c2364bd0e57ed6013d67fa42213bd0c3578a537652342a90ed83",
+  "message": "Naprawiono błąd otwierania instalatora SoftCam na OpenATV. Po wybraniu „SoftCam Instalator” i potwierdzeniu wtyczka uruchamia instalację źródła OE-Alliance. Listę pakietów przeniesiono do Dodatków pod nazwą „Pakiety SoftCam”."
 }
