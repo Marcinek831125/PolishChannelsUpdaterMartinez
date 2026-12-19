@@ -1,5 +1,5 @@
 {
-  "version": "1.8.1",
-  "sha256": "a014d5cd31c7c2364bd0e57ed6013d67fa42213bd0c3578a537652342a90ed83",
-  "message": "Naprawiono błąd otwierania instalatora SoftCam na OpenATV. Po wybraniu „SoftCam Instalator” i potwierdzeniu wtyczka uruchamia instalację źródła OE-Alliance. Listę pakietów przeniesiono do Dodatków pod nazwą „Pakiety SoftCam”."
+  "version": "1.8.2",
+  "sha256": "4d5995b67a6f05015f440b56a32a6dc9f90e1bb84fdbe21da9add5e012758d54",
+  "message": "SoftCam Instalator dodaje źródło pakietów po jednym naciśnięciu OK. SoftCamy pobierzesz z menu Wtyczki w dekoderze. Usunięto osobną listę pobierania w Martinez. Niebieski przycisk w Menedżerze odświeża listę zainstalowanych pakietów."
 }
