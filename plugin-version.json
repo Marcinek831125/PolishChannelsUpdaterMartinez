@@ -1,5 +1,5 @@
 {
-  "version": "1.8.2",
-  "sha256": "4d5995b67a6f05015f440b56a32a6dc9f90e1bb84fdbe21da9add5e012758d54",
-  "message": "SoftCam Instalator dodaje źródło pakietów po jednym naciśnięciu OK. SoftCamy pobierzesz z menu Wtyczki w dekoderze. Usunięto osobną listę pobierania w Martinez. Niebieski przycisk w Menedżerze odświeża listę zainstalowanych pakietów."
+  "version": "1.8.3",
+  "sha256": "58e2b24e0925c139851c2de8b69f061bb344588abb88d17aa6ab4e32a1baac98",
+  "message": "Poprawiono fałszywe powiadomienia po restarcie dekodera. Lokalne zmiany plików nie powodują alertu przy tej samej wersji listy. Usunięto osobny skrót Softcam z listy wtyczek Enigma2. Instalator i Menedżer pozostają w menu Martinez."
 }
