@@ -40,8 +40,10 @@ def skin(screen,player=False,preview=False):
                    (key,pos(x,y,w,h),z,extra))
     if player:
         image('strip',40,536,1200,144,1,'osd')
-        label('title',96,550,1110,49,29,TEAL)
-        label('info',96,601,1108,60,21,WHITE,wrap=True)
+        label('station',94,546,744,28,19,TEAL)
+        label('timing',846,546,360,28,18,DIM,'right')
+        label('title',93,574,1112,39,27,WHITE)
+        label('info',94,614,1110,54,19,'#CBDCEB',wrap=True)
     else:
         image('background',0,0,1280,720,0,'screen')
         image('logo',30,16,64,50,1,'logo')

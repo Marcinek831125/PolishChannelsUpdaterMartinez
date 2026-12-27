@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import time
+from textwrap import shorten
 from enigma import eTimer, eServiceReference, iPlayableService
 from Screens.Screen import Screen
 from Components.ActionMap import ActionMap
@@ -19,7 +20,11 @@ class MartinezPlayer(Screen):
         self.back = session.nav.getCurrentlyPlayingServiceReference()
         self.paused,self.failed,self.started = False,False,False
         self.fade=eTimer()
-        self.fade.callback.append(self.hide)
+        self.fade.callback.append(self.hide_info)
+        self.epgTimer=eTimer()
+        self.epgTimer.callback.append(self.refresh_info)
+        self.barGuide=None
+        self.barEvents=()
         self.startTimer=eTimer()
         self.startTimer.callback.append(self.play)
         self.leaveTimer=eTimer()
@@ -43,9 +48,8 @@ class MartinezPlayer(Screen):
         if self.browsing or not self.started and not self.failed:
             return
         from .plugin import MartinezIPTV
-        self.fade.stop()
+        self.hide_info()
         self.leaveTimer.stop()
-        self.hide()
         self.browsing=True
         try:
             self.session.openWithCallback(self.from_guide,MartinezIPTV,self)
@@ -70,12 +74,10 @@ class MartinezPlayer(Screen):
                 return
         if self.ended:
             self.leaveTimer.start(100,True)
-        elif self.failed:
+        elif self.failed or self.paused:
             self.info()
-        elif self.paused:
-            self.info('Pauza   •   Żółty wznawia odtwarzanie')
         else:
-            self.hide()
+            self.hide_info()
 
     def play(self):
         self.startTimer.stop()
@@ -83,7 +85,6 @@ class MartinezPlayer(Screen):
         self.leaveTimer.stop()
         c=self.channels[self.index]
         self.paused=self.failed=self.started=False
-        self['title'].setText(c.name + ('   /   '+self.event.title if self.event else '   /   Na żywo'))
         try:
             url=core.archive(c,self.event) if self.event else c.url
             ref=eServiceReference(int(self.cfg.player),0,url)
@@ -102,28 +103,70 @@ class MartinezPlayer(Screen):
         except Exception:
             self.error()
 
+    def stop_info(self):
+        self.fade.stop()
+        self.epgTimer.stop()
+        self.barGuide=None
+        self.barEvents=()
+
+    def hide_info(self):
+        self.stop_info()
+        self.hide()
+
+    def refresh_info(self,message=''):
+        now=int(time.time())
+        c=self.channels[self.index]
+        event=self.event
+        mode='Archiwum' if event else 'Na żywo'
+        if self.paused:
+            mode+='   •   Pauza'
+        self['station'].setText(shorten(c.name,48,placeholder='…')+'   /   '+mode)
+        if not event:
+            guide=self.source.snapshot[1] if self.source else None
+            # Expand the channel only once per visible bar and EPG snapshot.
+            if guide is not self.barGuide:
+                self.barGuide=guide
+                self.barEvents=guide.get(c) if guide else ()
+            event=next((e for e in self.barEvents if e.start<=now<e.stop),None)
+        timing=detail=''
+        if event:
+            title=event.title
+            timing='%s – %s' % (time.strftime('%H:%M',time.localtime(event.start)),
+                                time.strftime('%H:%M',time.localtime(event.stop)))
+            if self.event:
+                timing=time.strftime('%d.%m.%Y',time.localtime(event.start))+'   •   '+timing
+            else:
+                timing+='   •   jeszcze %d min'%((event.stop-now+59)//60)
+            detail=event.desc
+            if not detail and not self.event:
+                following=next((e for e in self.barEvents if e.start>=event.stop),None)
+                if following:
+                    detail='Następnie o %s   •   %s'%(time.strftime('%H:%M',time.localtime(following.start)),following.title)
+        else:
+            worker=self.source.worker if self.source else None
+            title='Trwa pobieranie EPG…' if worker and worker.is_alive() else 'Brak informacji o bieżącej audycji w EPG'
+        self['timing'].setText(timing)
+        self['title'].setText(shorten(title,68,placeholder='…'))
+        self['info'].setText(shorten(message or detail or '',170,placeholder='…'))
+
     def info(self,message=''):
         if self.browsing:
             return
-        self.fade.stop()
+        self.stop_info()
         if self.failed and not message:
             message='Nie udało się odtworzyć. Niebieski ponawia próbę. EXIT wraca do listy.'
-        if not message:
-            if self.event:
-                message='OK  kanały    •    Lewo / prawo  ±1 min    •    Żółty  pauza    •    Zielony  na żywo    •    EXIT  EPG'
-            else:
-                message='OK  kanały i EPG     •     Góra / dół  zmiana kanału     •     INFO  pasek     •     EXIT  do EPG'
-        self['info'].setText(message)
+        self.refresh_info(message)
         self.show()
         if not self.failed and not self.paused:
+            if not self.event and not message:
+                self.epgTimer.start(1000,False)
             self.fade.start(4500,True)
 
     def toggle(self):
         if self.browsing:
             return
         if self.shown:
-            self.fade.stop()
-            self.hide()
+            self.hide_info()
         else:
             self.info()
 
@@ -163,7 +206,7 @@ class MartinezPlayer(Screen):
             if p is None or (p.unpause() if self.paused else p.pause()):
                 raise ValueError()
             self.paused=not self.paused
-            self.info('Pauza   •   Żółty wznawia odtwarzanie' if self.paused else '')
+            self.info()
         except Exception:
             self.info('Ten odtwarzacz nie obsługuje pauzy.')
 
@@ -184,7 +227,7 @@ class MartinezPlayer(Screen):
 
     def restore(self):
         self.started=False
-        self.fade.stop()
+        self.stop_info()
         self.leaveTimer.stop()
         self.startTimer.stop()
         self.session.nav.stopService()
