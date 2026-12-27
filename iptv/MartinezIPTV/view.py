@@ -14,7 +14,7 @@ WHITE='#F2F7FC'
 ROWS=7
 
 
-def skin(screen,player=False):
+def skin(screen,player=False,preview=False):
     desk=getDesktop(0).size()
     scale=min(desk.width()/1280.,desk.height()/720.)
     def n(v):
@@ -42,23 +42,6 @@ def skin(screen,player=False):
         image('strip',40,536,1200,144,1,'osd')
         label('title',96,550,1110,49,29,TEAL)
         label('info',96,601,1108,60,21,WHITE,wrap=True)
-        start=set(screen.keys())
-        image('quickSide',32,49,460,622,1,'quick')
-        image('quickPick',46,131,432,66,2,'pick')
-        label('quickCount',300,65,194,44,18,DIM,'center')
-        for i in range(ROWS):
-            k=str(i)
-            y=131+i*68
-            label('num'+k,49,y,46,66,15,DIM,'center')
-            image('pic'+k,96,y+7,68,52,4)
-            label('initial'+k,96,y,68,66,16,TEAL,'center')
-            label('c'+k,176,y+4,265,32,20)
-            label('now'+k,176,y+34,284,25,16,DIM)
-            label('playing'+k,443,y+6,25,28,16,TEAL,'center')
-        screen.quickWidgets=tuple(set(screen.keys())-start)
-        screen.piconKeys={}
-        screen.displayed={}
-        screen.generation=-1
     else:
         image('background',0,0,1280,720,0,'screen')
         image('logo',30,16,64,50,1,'logo')
@@ -83,11 +66,28 @@ def skin(screen,player=False):
             label('tag'+k,1115,y,113,50,15,TEAL,'center')
         image('hero',46,543,120,100,4)
         label('initialHero',46,543,120,100,25,TEAL,'center')
-        label('meta',206,539,824,25,16,TEAL)
-        label('title',205,564,830,36,26)
-        label('desc',206,601,822,47,17,'#CCDBE9',wrap=True)
-        label('action',1048,554,183,45,21,TEAL,'center')
-        label('duration',1048,599,183,32,17,WHITE,'center')
+        screen.hasVideo=False
+        if preview:
+            try:
+                from Components.VideoWindow import VideoWindow
+                screen['preview']=VideoWindow(decoder=0,fb_width=desk.width(),fb_height=desk.height())
+                screen.hasVideo=True
+            except (ImportError,AttributeError,TypeError):
+                pass
+        if screen.hasVideo:
+            # The decoder plane sits behind the OSD. Clear an opaque widget's area
+            # to fully transparent black so the underlying screen bitmap is cut out.
+            xml.append('<widget name="preview" %s zPosition="9" backgroundColor="#FF000000" transparent="0"/>'%pos(992,524,256,144))
+            label('meta',206,539,555,25,16,TEAL)
+            label('action',763,539,211,25,16,TEAL,'right')
+            label('title',205,564,765,36,25)
+            label('desc',206,601,760,47,17,'#CCDBE9',wrap=True)
+        else:
+            label('meta',206,539,824,25,16,TEAL)
+            label('title',205,564,830,36,26)
+            label('desc',206,601,822,47,17,'#CCDBE9',wrap=True)
+            label('action',1048,554,183,45,21,TEAL,'center')
+            label('duration',1048,599,183,32,17,WHITE,'center')
         for k,x,w,value in [('red',62,115,'Grupy'),('green',217,126,'Na żywo'),
                             ('yellow',387,208,'Szukaj kanału'),('blue',637,162,'Ustawienia')]:
             label(k,x,666,w,42,18,WHITE,value=value)

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
-  "sha256": "00b12717ab3871d8e3f26a2a7beee8292fd847022d0e5bbd9013342d33d48142",
-  "message": "OK podczas oglądania otwiera boczną listę kanałów z piconami i tytułami audycji. EXIT zamyka listę bez zmiany kanału. INFO pokazuje pasek informacji. Obsługa telewizji na żywo, EPG i archiwum."
+  "version": "1.2.0",
+  "sha256": "63c56cd45e70dca39df8320046b427d92cf4274173bce7946660b9b4117fdc11",
+  "message": "OK podczas oglądania otwiera pełną listę kanałów z piconami, EPG i opisem audycji. Podgląd w prawym dolnym rogu pokazuje aktualnie oglądany program na obsługiwanych dekoderach. EXIT wraca do pełnego ekranu bez przełączenia kanału."
 }

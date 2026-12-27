@@ -9,7 +9,7 @@ import time
 from urllib.request import Request,urlopen
 from urllib.error import HTTPError
 
-VERSION='1.1.1'
+VERSION='1.2.0'
 BASE='https://raw.githubusercontent.com/Marcinek831125/PolishChannelsUpdaterMartinez/main/iptv/'
 PACKAGE='enigma2-plugin-extensions-martineziptv'
 

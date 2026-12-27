@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import time
-import re
 from enigma import eTimer, eServiceReference, iPlayableService
 from Screens.Screen import Screen
 from Components.ActionMap import ActionMap
@@ -9,13 +8,13 @@ from . import core, view
 
 
 class MartinezPlayer(Screen):
-    def __init__(self,session,cfg,channels,index,event,source=None):
+    def __init__(self,session,cfg,channels,index,event,source=None,group=None):
         Screen.__init__(self,session)
         view.skin(self,True)
         self.cfg,self.channels,self.index,self.event = cfg,channels,index,event
         self.source=source
-        self.listTimer=eTimer()
-        self.listTimer.callback.append(self.refreshList)
+        self.group=channels[index].group if group is None else group
+        self.ended=False
         self.browsing=False
         self.back = session.nav.getCurrentlyPlayingServiceReference()
         self.paused,self.failed,self.started = False,False,False
@@ -25,14 +24,10 @@ class MartinezPlayer(Screen):
         self.startTimer.callback.append(self.play)
         self.leaveTimer=eTimer()
         self.leaveTimer.callback.append(self.leave)
-        self['actions']=ActionMap(['OkCancelActions','ColorActions','DirectionActions','ChannelSelectBaseActions','InfobarEPGActions'],{
-            'cancel':self.cancel,'red':self.cancel,'ok':self.ok,'yellow':self.pause,
+        self['actions']=ActionMap(['OkCancelActions','ColorActions','DirectionActions','InfobarEPGActions'],{
+            'cancel':self.leave,'red':self.leave,'ok':self.ok,'yellow':self.pause,
             'showEventInfo':self.toggle,'InfoPressed':self.toggle,'IPressed':self.toggle,
-            'upRepeated':lambda:self.navigate(-1) if self.browsing else None,
-            'downRepeated':lambda:self.navigate(1) if self.browsing else None,
-            'chplus':lambda:self.navigate(-view.ROWS),'chminus':lambda:self.navigate(view.ROWS),
-            'nextBouquet':lambda:self.navigate(-view.ROWS),'prevBouquet':lambda:self.navigate(view.ROWS),
-            'green':self.live,'up':lambda:self.navigate(-1),'down':lambda:self.navigate(1),
+            'green':self.live,'up':lambda:self.zap(-1),'down':lambda:self.zap(1),
             'left':lambda:self.seek(-60),'right':lambda:self.seek(60),'blue':self.play},-2)
         events={iPlayableService.evEOF:self.eof}
         if hasattr(iPlayableService,'evTuneFailed'):
@@ -42,99 +37,49 @@ class MartinezPlayer(Screen):
         self.onClose.append(self.restore)
 
     def begin(self):
-        self.panel(False)
         self.startTimer.start(100,True)
 
-    def panel(self,visible):
-        self.browsing=visible
-        for key in ('strip','title','info'):
-            (self[key].hide if visible else self[key].show)()
-        for key in self.quickWidgets:
-            (self[key].show if visible else self[key].hide)()
-        if visible:
-            self.fade.stop()
-            self.displayed.clear()
-            self.generation=-1
-            self.pick=self.index
-            self.drawList()
-            self.listTimer.start(400,False)
-            self.show()
-        else:
-            self.listTimer.stop()
-            self.hide()
-
-    def refreshList(self):
-        if self.browsing:
-            guide=self.source.snapshot[1] if self.source else None
-            if self.guide is not guide or self.minute!=int(time.time())//60:
-                self.drawList()
-            else:
-                view.show_icons(self)
-
-    def drawList(self):
-        first=max(0,min(self.pick-view.ROWS//2,len(self.channels)-view.ROWS))
-        visible=self.channels[first:first+view.ROWS]
-        self.guide=self.source.snapshot[1] if self.source else None
-        now=int(time.time())
-        self.minute=now//60
-        self['quickCount'].setText('%d / %d'%(self.pick+1,len(self.channels)))
-        self['quickPick'].move(self.px(46),self.px(131+(self.pick-first)*68))
-        view.icons(self,visible,None,self.guide)
-        for i in range(view.ROWS):
-            k=str(i)
-            c=visible[i] if i<len(visible) else None
-            active=i+first==self.pick
-            playing=i+first==self.index
-            name=subtitle=''
-            if c:
-                name=re.sub(r'^\s*[A-Za-z]{2,3}\s*[:|]\s*','',c.name).strip()
-                if playing and self.event:
-                    subtitle='Archiwum  ·  '+self.event.title
-                elif self.guide:
-                    subtitle=next((e.title for e in self.guide.get(c) if e.start<=now<e.stop),'')
-                if not subtitle:
-                    subtitle='Na żywo' if playing else 'Kanał '+str(first+i+1)
-            ink=view.INK if active else view.WHITE
-            tint='#154850' if active else view.DIM
-            view.put(self['num'+k],str(first+i+1) if c else '',tint)
-            view.put(self['initial'+k],None,view.INK if active else view.TEAL)
-            view.put(self['c'+k],name if len(name)<=22 else name[:21]+'…',ink)
-            view.put(self['now'+k],subtitle if len(subtitle)<=31 else subtitle[:30]+'…',tint)
-            view.put(self['playing'+k],'●' if playing else '',view.INK if active else view.TEAL)
-
     def ok(self):
-        if not self.browsing:
-            self.panel(True)
+        if self.browsing or not self.started and not self.failed:
             return
-        self.panel(False)
-        if self.pick!=self.index or self.failed:
-            if self.pick!=self.index:
-                self.event=None
-            self.index=self.pick
-            self.play()
+        from .plugin import MartinezIPTV
+        self.fade.stop()
+        self.leaveTimer.stop()
+        self.hide()
+        self.browsing=True
+        try:
+            self.session.openWithCallback(self.from_guide,MartinezIPTV,self)
+        except Exception as exc:
+            self.browsing=False
+            self.info('Nie można otworzyć EPG (%s). EXIT wraca do listy.'%type(exc).__name__)
+
+    def from_guide(self,choice=None):
+        self.browsing=False
+        if isinstance(choice,core.Settings):
+            self.close(self.channels[self.index],choice)
+            return
+        if choice is not None:
+            cfg,channels,index,event,source,group=choice
+            current=self.channels[self.index]
+            target=channels[index]
+            same=(target.name,target.ident)==(current.name,current.ident) and self.cfg==cfg
+            self.cfg,self.channels,self.index,self.source,self.group=cfg,channels,index,source,group
+            if self.failed or self.ended or not same or event!=self.event:
+                self.event=event
+                self.play()
+                return
+        if self.ended:
+            self.leaveTimer.start(100,True)
+        elif self.failed:
+            self.info()
         elif self.paused:
             self.info('Pauza   •   Żółty wznawia odtwarzanie')
-
-    def cancel(self):
-        if not self.browsing:
-            self.leave()
-            return
-        self.panel(False)
-        if self.failed or self.paused:
-            self.info('Pauza   •   Żółty wznawia odtwarzanie' if self.paused else '')
-
-    def navigate(self,delta):
-        if self.browsing:
-            n=len(self.channels)
-            self.pick=(self.pick+delta)%n if abs(delta)==1 else max(0,min(n-1,self.pick+delta))
-            self.drawList()
-        elif abs(delta)==1:
-            self.zap(delta)
+        else:
+            self.hide()
 
     def play(self):
         self.startTimer.stop()
-        if self.browsing:
-            self.panel(False)
+        self.ended=False
         self.leaveTimer.stop()
         c=self.channels[self.index]
         self.paused=self.failed=self.started=False
@@ -167,7 +112,7 @@ class MartinezPlayer(Screen):
             if self.event:
                 message='OK  kanały    •    Lewo / prawo  ±1 min    •    Żółty  pauza    •    Zielony  na żywo    •    EXIT  EPG'
             else:
-                message='OK  lista kanałów     •     Góra / dół  zmiana kanału     •     INFO  pasek     •     EXIT  do EPG'
+                message='OK  kanały i EPG     •     Góra / dół  zmiana kanału     •     INFO  pasek     •     EXIT  do EPG'
         self['info'].setText(message)
         self.show()
         if not self.failed and not self.paused:
@@ -192,11 +137,11 @@ class MartinezPlayer(Screen):
             if not self.event or time.monotonic()-self.since<4:
                 self.error()
             else:
-                self.leaveTimer.start(150,True)
+                self.ended=True
+                if not self.browsing:
+                    self.leaveTimer.start(150,True)
 
     def live(self):
-        if self.browsing:
-            self.index=self.pick
         self.event=None
         self.play()
 
@@ -223,9 +168,6 @@ class MartinezPlayer(Screen):
             self.info('Ten odtwarzacz nie obsługuje pauzy.')
 
     def seek(self,seconds):
-        if self.browsing:
-            self.navigate(-view.ROWS if seconds<0 else view.ROWS)
-            return
         if not self.event:
             self.info()
             return
@@ -241,7 +183,6 @@ class MartinezPlayer(Screen):
         self.close(self.channels[self.index])
 
     def restore(self):
-        self.listTimer.stop()
         self.started=False
         self.fade.stop()
         self.leaveTimer.stop()

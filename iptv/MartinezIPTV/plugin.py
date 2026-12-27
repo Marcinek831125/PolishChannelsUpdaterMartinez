@@ -31,9 +31,10 @@ def span(c):
 
 
 class MartinezIPTV(Screen):
-    def __init__(self,session):
+    def __init__(self,session,watching=None):
         Screen.__init__(self,session)
-        view.skin(self)
+        self.watching=watching
+        view.skin(self,preview=watching is not None)
         self.cfg=core.Settings('','','4097')
         self.source=self.snap=None
         self.channels=[]
@@ -60,6 +61,17 @@ class MartinezIPTV(Screen):
         self.onClose.append(self.timer.stop)
 
     def start(self):
+        if self.watching is not None:
+            player=self.watching
+            self.cfg=player.cfg
+            self.source=player.source
+            self.group=player.group
+            self.snap=self.source.snapshot if self.source else (player.channels,None)
+            self.channels=self.snap[0] or player.channels
+            self.filter(player.channels[player.index])
+            self.tick()
+            self.timer.start(600,False)
+            return
         try:
             self.cfg=core.settings()
         except (OSError,UnicodeError):
@@ -76,6 +88,8 @@ class MartinezIPTV(Screen):
         self.draw()
 
     def tick(self):
+        if self.watching is not None and not self.updating:
+            self.preview_status()
         view.show_icons(self)
         if self.updating and self.result is not None and self.execing:
             self.update_result()
@@ -85,7 +99,8 @@ class MartinezIPTV(Screen):
             src=self.source
             if time.monotonic()>=src.next:
                 src.refresh()
-            self['status'].setText(src.status)
+            if self.watching is None:
+                self['status'].setText(src.status)
             if self.snap is not src.snapshot:
                 self.snap=src.snapshot
                 old=self.current()
@@ -95,7 +110,7 @@ class MartinezIPTV(Screen):
                 self.filter(old or src.last,True)
         if self.updating:
             self['status'].setText(self.checkLabel)
-        elif not self.source:
+        elif not self.source and self.watching is None:
             self['status'].setText('Pierwsze uruchomienie')
         if self.minute!=now//60:
             self.minute=now//60
@@ -104,6 +119,20 @@ class MartinezIPTV(Screen):
                 self.day=dt.date.today()
                 self.load_day()
             self.draw()
+
+    def preview_status(self):
+        p=self.watching
+        name=p.channels[p.index].name
+        mode=('Koniec nagrania' if p.ended else 'Brak sygnału' if p.failed else
+              'Pauza' if p.paused else 'Archiwum' if p.event else 'Na żywo')
+        self['status'].setText('%s    •    %s    /    EXIT   Powrót do obrazu'%(mode,short(name,27)))
+
+    def watching_selected(self):
+        if self.watching is None or not self.current() or self.cfg!=self.watching.cfg:
+            return False
+        c=self.current()
+        other=self.watching.channels[self.watching.index]
+        return (c.name,c.ident)==(other.name,other.ident)
 
     def message(self,s):
         self.session.open(MessageBox,s,type=MessageBox.TYPE_INFO)
@@ -185,6 +214,8 @@ class MartinezIPTV(Screen):
         elif self.query:
             self.query=''
             self.filter(self.current())
+        elif self.watching is not None:
+            self.close(None)
         else:
             if self.source:
                 self.source.last=self.current()
@@ -194,7 +225,10 @@ class MartinezIPTV(Screen):
         if not self.cfg.playlist:
             self.setup()
         elif not self.focus:
-            self.live()
+            if self.watching_selected() and not (self.watching.failed or self.watching.ended):
+                self.close(None)
+            else:
+                self.live()
         elif self.events:
             ev=self.events[self.ei]
             if ev.start>time.time():
@@ -222,11 +256,19 @@ class MartinezIPTV(Screen):
         if self.query:
             channels=[c for c in self.channels if not self.group or c.group==self.group]
             index=channels.index(self.current())
-        self.session.openWithCallback(self.returned,MartinezPlayer,self.cfg,channels,index,event,self.source)
+        if self.watching is not None:
+            self.close((self.cfg,channels,index,event,self.source,self.group))
+            return
+        self.session.openWithCallback(self.returned,MartinezPlayer,self.cfg,channels,index,event,self.source,self.group)
 
-    def returned(self,c=None):
+    def returned(self,c=None,new_cfg=None):
+        if new_cfg is not None:
+            self.reset(new_cfg)
+            return
         self.tick()
         if c and c!=self.current():
+            if self.group and self.group!=c.group:
+                self.group=c.group
             self.query=''
             self.filter(c)
         else:
@@ -351,6 +393,9 @@ class MartinezIPTV(Screen):
         self.reset(cfg)
 
     def reset(self,cfg):
+        if self.watching is not None:
+            self.close(cfg)
+            return
         self.cfg=cfg
         self.source=self.snap=None
         self.group=None
@@ -477,7 +522,16 @@ class MartinezIPTV(Screen):
             if self.snap and not self.snap[1]:
                 desc='Po załadowaniu EPG pojawi się program dnia. Zielony włącza kanał na żywo.'
             action='OK   Na żywo' if not self.focus else ('OK   Godzina' if c.days else '')
-        for k,v in [('title',title),('desc',desc),('action',action),('duration',duration),('meta',meta)]:
+        if self.watching is not None and not self.focus and self.watching_selected() and not (self.watching.failed or self.watching.ended):
+            action='OK   Pełny ekran'
+        if self.hasVideo:
+            title=short(title,47)
+            desc=short(desc,137)
+            if duration:
+                meta+='    /    '+duration
+        else:
+            self['duration'].setText(duration)
+        for k,v in [('title',title),('desc',desc),('action',action),('meta',meta)]:
             self[k].setText(v)
 
 
