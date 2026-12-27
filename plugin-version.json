@@ -1,5 +1,5 @@
 {
-  "version": "1.8.3",
-  "sha256": "58e2b24e0925c139851c2de8b69f061bb344588abb88d17aa6ab4e32a1baac98",
-  "message": "Poprawiono fałszywe powiadomienia po restarcie dekodera. Lokalne zmiany plików nie powodują alertu przy tej samej wersji listy. Usunięto osobny skrót Softcam z listy wtyczek Enigma2. Instalator i Menedżer pozostają w menu Martinez."
+  "version": "1.9.0",
+  "sha256": "84cde18f22983bc9c4fadde8008bf2f2d8387909499f7579270ffa744d6e35e8",
+  "message": "Dodano zakładkę Moje wtyczki. Zainstalujesz w niej Martinez IPTV lub sprawdzisz aktualizację obu wtyczek. Po instalacji zrestartuj interfejs Enigma2. Lista kanałów satelitarnych pozostaje bez zmian."
 }
