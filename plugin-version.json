@@ -1,5 +1,5 @@
 {
-  "version": "1.9.0",
-  "sha256": "84cde18f22983bc9c4fadde8008bf2f2d8387909499f7579270ffa744d6e35e8",
-  "message": "Dodano zakładkę Moje wtyczki. Zainstalujesz w niej Martinez IPTV lub sprawdzisz aktualizację obu wtyczek. Po instalacji zrestartuj interfejs Enigma2. Lista kanałów satelitarnych pozostaje bez zmian."
+  "version": "1.10.0",
+  "sha256": "51c9f7675b60161d1f04422d8ecff1559635b07281f97eade7d2943f69edc3a3",
+  "message": "Dodano Skiny → Martinez Aurora (OpenPLi / OpenATV, HD i Full HD). W Moich wtyczkach pozostał Martinez IPTV. Aktualizację programu znajdziesz w zakładce Wtyczka. Po instalacji zrestartuj GUI."
 }

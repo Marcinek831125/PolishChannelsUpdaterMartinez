@@ -1,0 +1,8 @@
+Package: enigma2-plugin-extensions-martinezupdater
+Version: 1.10.0
+Architecture: all
+Maintainer: Martinez
+Description: Polish Channels Updater Martinez
+Section: extra
+Priority: optional
+Depends: enigma2, python3-core
