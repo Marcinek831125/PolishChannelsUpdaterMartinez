@@ -10,8 +10,8 @@ from Components.Pixmap import Pixmap
 WHITE = '#F6F9FC'
 LIGHT = '#C1CBD6'
 ACCENT = '#51E5D3'
-TABS = ('list', 'plugin', 'mine', 'skins', 'caminstall', 'cam', 'dvb', 'backup', 'auto')
-TAB_Y = (106, 158, 210, 262, 350, 402, 454, 506, 558)
+TABS = ('list', 'plugin', 'mine', 'caminstall', 'cam', 'dvb', 'backup', 'auto')
+TAB_Y = (108, 160, 212, 300, 352, 404, 492, 544)
 ROWS = 8
 
 
@@ -137,7 +137,7 @@ def setup(screen, main=False, tab='list', simple=False):
     image('shell', 'rail', 0, 0, 300, 720)
     image('art', 'home' if main else 'tools', 300, 0, 980, 720)
     for i, nav in enumerate(TABS):
-        asset = {'mine': 'myplugins', 'skins': 'skins'}.get(nav, 'tab%d' % (i if i < 2 else i-2))
+        asset = 'myplugins' if nav == 'mine' else 'tab%d' % (i if i < 2 else i-1)
         image('nav_' + nav, asset, 24, TAB_Y[i], 254, 52, 2)
     show_tab(screen, tab)
     device, software = box()

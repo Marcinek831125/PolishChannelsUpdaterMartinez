@@ -3,7 +3,7 @@ from Screens.MessageBox import MessageBox
 from enigma import eDVBDB
 from twisted.internet.threads import deferToThread
 import urllib.request, tarfile, io, os, re, tempfile, shutil, hashlib
-PLUGIN_VERSION='1.10.0'
+PLUGIN_VERSION='1.10.1'
 BASE='https://raw.githubusercontent.com/Marcinek831125/PolishChannelsUpdaterMartinez/main/'
 ROOT='/etc/enigma2'
 BACK='/etc/enigma2-martinez-backup'
@@ -152,8 +152,6 @@ from .addons import SoftcamScreen, FeedProgress, DvbScreen, MartinezChoice
 
 # Heading, short explanation, OK action and lower help panel.
 TOOLS = {
-    'skins': ('Martinez', 'Skiny', 'Martinez Aurora • OpenPLi / OpenATV', 'Pasek informacyjny HD i Full HD','Zarządzaj skórką','Martinez Aurora',
-              'Turkusowy pasek z piconem, EPG i siłą sygnału. Pozostałe ekrany zachowują swój wygląd. Zmiana wymaga restartu GUI.'),
     'mine': ('Martinez', 'Moje wtyczki', 'Instalacja i aktualizacje wtyczek', 'bezpośrednio z GitHuba.',
              'Wybierz wtyczkę', 'Dostępne wtyczki',
              'Martinez IPTV • kanały na żywo, EPG i archiwum.'),
@@ -179,7 +177,7 @@ TOOLS = {
 DAYS = ('Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela')
 MONTHS = ('stycznia','lutego','marca','kwietnia','maja','czerwca','lipca',
           'sierpnia','września','października','listopada','grudnia')
-LOCAL_CHANGES = 'Nowa zakładka Skiny z paskiem Martinez Aurora. W Moich wtyczkach pozostaje Martinez IPTV. Aktualizacje programu znajdziesz w zakładce Wtyczka.'
+LOCAL_CHANGES = 'Wycofano Aurorę i zakładkę Skiny. Po aktualizacji zrestartuj GUI. W Moich wtyczkach pozostaje Martinez IPTV.'
 
 
 class MartinezScreen(Screen):
@@ -249,7 +247,6 @@ class MartinezScreen(Screen):
             self.askplugin()
         elif key == 'mine':
             self.my_plugins()
-        elif key == 'skins': self.skins()
         elif key == 'caminstall':
             # Only an explicit OK on this tab can start the feed installer.
             if self.feed_ready:
@@ -453,7 +450,7 @@ class MartinezScreen(Screen):
     def settings(self):
         if self.feed_active or (self.busy and not self.checks): return
         self.choose('Dodatki Martinez', [
-            ('Moje wtyczki','mine'), ('Skiny','skins'),
+            ('Moje wtyczki','mine'),
             ('SoftCam – Menedżer','cam'),
             ('Aktualizacja OSCam DVBAPI','dvb'), ('Przywróć kopię DVBAPI','dvbrestore'),
             ('Sprawdź aktualizację wtyczki','plugin'), ('Przywróć kopię listy','restore'),
@@ -468,12 +465,6 @@ class MartinezScreen(Screen):
         elif key == 'restore': self.askrestore()
         elif key == 'plugin': self.askplugin()
         elif key == 'mine': self.my_plugins()
-        elif key == 'skins': self.skins()
-        elif key in ('aurora_on','aurora_off'):
-            enable = key == 'aurora_on'
-            question = 'Włączyć pasek Martinez Aurora?' if enable else 'Usunąć pasek Martinez Aurora i wrócić do wyglądu skórki?'
-            self.session.openWithCallback(lambda yes: self.apply_skin(enable) if yes else None,
-                                          MessageBox, question, type=MessageBox.TYPE_YESNO, default=False)
         elif key == 'iptv' and not self.locked():
             self.run('Sprawdzanie Martinez IPTV…',hub.inspect_release,self.iptv_found)
         elif key in ('on','off'):
@@ -484,24 +475,6 @@ class MartinezScreen(Screen):
             self.present()
             self.session.open(MessageBox, 'Automatyczne sprawdzanie listy ' +
                               ('włączone.' if setting.value else 'wyłączone.'), type=MessageBox.TYPE_INFO, timeout=4)
-
-    def skins(self):
-        if self.locked(): return
-        from . import aurora
-        rows = [('Martinez Aurora • OpenPLi / OpenATV • Włącz lub odśwież','aurora_on')]
-        if aurora.active():
-            rows.append(('Usuń Aurorę i przywróć poprzedni pasek','aurora_off'))
-        self.choose('Skiny',rows,'skins','Zmiana dotyczy paska informacji o kanale. Po zmianie zrestartuj GUI.')
-
-    def apply_skin(self, enable):
-        try:
-            from . import aurora
-            aurora.apply(enable)
-        except Exception as error:
-            self.session.open(MessageBox, str(error), type=MessageBox.TYPE_ERROR)
-            return
-        self.session.openWithCallback(self.restart_gui, MessageBox,
-            'Zapisano zmianę paska. Zrestartować teraz GUI?', type=MessageBox.TYPE_YESNO, default=False)
 
     def my_plugins(self):
         if self.locked(): return

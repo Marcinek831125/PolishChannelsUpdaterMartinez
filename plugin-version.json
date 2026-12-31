@@ -1,5 +1,5 @@
 {
-  "version": "1.10.0",
-  "sha256": "51c9f7675b60161d1f04422d8ecff1559635b07281f97eade7d2943f69edc3a3",
-  "message": "Dodano Skiny → Martinez Aurora (OpenPLi / OpenATV, HD i Full HD). W Moich wtyczkach pozostał Martinez IPTV. Aktualizację programu znajdziesz w zakładce Wtyczka. Po instalacji zrestartuj GUI."
+  "version": "1.10.1",
+  "sha256": "ec404135f661c294efe7497116dd5eda373c11c286a99ab4372869a974ba7630",
+  "message": "Wycofano Aurorę i zakładkę Skiny. Instalator usuwa niezmienione nakładki Aurory. Po instalacji zrestartuj GUI. Martinez IPTV pozostaje w Moich wtyczkach."
 }

@@ -1,0 +1,24 @@
+#!/bin/sh
+set -e
+python3 - "${IPKG_INSTROOT:-${D:-}}/etc/enigma2" <<'PY'
+import os, sys, hashlib, stat
+root = sys.argv[1]
+if os.path.isdir(root):
+    for name in os.listdir(root):
+        if not (name == 'skin_user.xml' or (name.startswith('skin_user_') and name.endswith('.xml'))):
+            continue
+        path = os.path.join(root, name)
+        info = os.lstat(path)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > 65536:
+            continue
+        with open(path, 'rb') as f:
+            header, _, body = f.read(65537).partition(b'\n')
+        if not header.startswith(b'<!-- Martinez Aurora v1 '):
+            continue
+        expected = b'<!-- Martinez Aurora v1 ' + hashlib.sha256(body).hexdigest().encode() + b' -->'
+        if header == expected and b'/MartinezUpdater/art/' in body and b'/aurora.png' in body and os.lstat(path) == info:
+            os.unlink(path)
+            print('Martinez: usunięto nakładkę', path)
+        else:
+            print('Martinez: zachowano zmodyfikowany plik', path)
+PY
