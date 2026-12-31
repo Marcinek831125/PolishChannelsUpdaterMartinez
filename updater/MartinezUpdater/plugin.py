@@ -3,7 +3,7 @@ from Screens.MessageBox import MessageBox
 from enigma import eDVBDB
 from twisted.internet.threads import deferToThread
 import urllib.request, tarfile, io, os, re, tempfile, shutil, hashlib
-PLUGIN_VERSION='1.10.1'
+PLUGIN_VERSION='1.11.0'
 BASE='https://raw.githubusercontent.com/Marcinek831125/PolishChannelsUpdaterMartinez/main/'
 ROOT='/etc/enigma2'
 BACK='/etc/enigma2-martinez-backup'
@@ -147,14 +147,14 @@ def install_plugin(m):
         result=subprocess.run(['opkg','install',path],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
         if result.returncode: raise RuntimeError(result.stdout.decode('utf-8','replace')[-600:])
     finally: os.unlink(path)
-from . import interface, feedinstaller, hub
+from . import interface, feedinstaller, hub, video
 from .addons import SoftcamScreen, FeedProgress, DvbScreen, MartinezChoice
 
 # Heading, short explanation, OK action and lower help panel.
 TOOLS = {
     'mine': ('Martinez', 'Moje wtyczki', 'Instalacja i aktualizacje wtyczek', 'bezpośrednio z GitHuba.',
              'Wybierz wtyczkę', 'Dostępne wtyczki',
-             'Martinez IPTV • kanały na żywo, EPG i archiwum.'),
+             'Martinez IPTV i Martinez Video • telewizja i domowa biblioteka filmów.'),
     'caminstall': ('OE-Alliance', feedinstaller.TITLE, 'Dodaj źródło pakietów SoftCam',
                    'do systemowego menu Wtyczki.', 'Zainstaluj źródło', 'Przed instalacją',
                    'Skrypt z updates.mynonpublic.com działa\n'
@@ -177,7 +177,7 @@ TOOLS = {
 DAYS = ('Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela')
 MONTHS = ('stycznia','lutego','marca','kwietnia','maja','czerwca','lipca',
           'sierpnia','września','października','listopada','grudnia')
-LOCAL_CHANGES = 'Wycofano Aurorę i zakładkę Skiny. Po aktualizacji zrestartuj GUI. W Moich wtyczkach pozostaje Martinez IPTV.'
+LOCAL_CHANGES = 'W zakładce Moje wtyczki dodano instalację i aktualizacje Martinez Video. Martinez IPTV pozostaje dostępna.'
 
 
 class MartinezScreen(Screen):
@@ -467,6 +467,8 @@ class MartinezScreen(Screen):
         elif key == 'mine': self.my_plugins()
         elif key == 'iptv' and not self.locked():
             self.run('Sprawdzanie Martinez IPTV…',hub.inspect_release,self.iptv_found)
+        elif key == 'video' and not self.locked():
+            self.run('Sprawdzanie Martinez Video…',video.inspect_release,self.video_found)
         elif key in ('on','off'):
             setting = config.plugins.martinezupdater.auto
             setting.value = key == 'on'
@@ -480,6 +482,7 @@ class MartinezScreen(Screen):
         if self.locked(): return
         self.choose('Moje wtyczki',[
             ('Martinez IPTV   •   Zainstaluj lub aktualizuj','iptv'),
+            ('Martinez Video   •   Zainstaluj lub aktualizuj','video'),
         ], 'mine', 'Wybierz wtyczkę, aby sprawdzić jej wersję i dostępne aktualizacje.')
 
     def iptv_found(self,result):
@@ -507,6 +510,33 @@ class MartinezScreen(Screen):
         self.present()
         self.session.openWithCallback(self.restart_gui,MessageBox,
             'Zainstalowano Martinez IPTV. Zrestartować teraz interfejs Enigma2?',
+            type=MessageBox.TYPE_YESNO,default=False)
+
+    def video_found(self,result):
+        if getattr(self,'closed',True): return
+        self.busy,self.operation=False,''
+        self.present()
+        version,meta=result
+        if version and video.number(version)>=video.number(meta['version']):
+            self.session.open(MessageBox,'Martinez Video '+version+' jest już zainstalowana. Uruchom ją z listy wtyczek Enigma2.',
+                              type=MessageBox.TYPE_INFO)
+            return
+        action=('Zaktualizować Martinez Video z '+version+' do '+meta['version']+'?' if version else
+                'Zainstalować Martinez Video '+meta['version']+'?')
+        prompt=action+'\n\n'+str(meta.get('message',''))[:410]
+        self.session.openWithCallback(lambda yes:self.video_install(yes,meta),MessageBox,prompt,
+                                      type=MessageBox.TYPE_YESNO,default=False)
+
+    def video_install(self,yes,meta):
+        if yes:
+            self.run('Instalowanie Martinez Video…',video.install,self.video_done,meta)
+
+    def video_done(self,_):
+        if getattr(self,'closed',True): return
+        self.busy,self.operation=False,''
+        self.present()
+        self.session.openWithCallback(self.restart_gui,MessageBox,
+            'Zainstalowano Martinez Video. Zrestartować teraz interfejs Enigma2?',
             type=MessageBox.TYPE_YESNO,default=False)
 
     def askplugin(self):

@@ -1,0 +1,8 @@
+Package: enigma2-plugin-extensions-martinezvideo
+Version: 1.0.0
+Architecture: all
+Maintainer: Martinez
+Section: extra
+Priority: optional
+Depends: enigma2, python3-core
+Description: Martinez Video - domowa biblioteka filmow dla OpenPLi 10
