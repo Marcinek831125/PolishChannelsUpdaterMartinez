@@ -4,7 +4,7 @@ Odtwarzacz IPTV dla Enigma2 z Pythonem 3 i opkg. Obsługuje własną listę M3U 
 
 ## Instalacja
 
-1. W **Polish Channels Updater Martinez 1.9.0** otwórz **Moje wtyczki → Martinez IPTV**.
+1. W **[Polish Channels Updater Martinez 1.11.0](../enigma2-plugin-extensions-martinezupdater_1.11.0_all.ipk)** otwórz **Moje wtyczki → Martinez IPTV**.
 2. Przeczytaj opis wydania i potwierdź instalację. Po zakończeniu zrestartuj interfejs Enigma2.
 3. Wejdź w **Wtyczki → Martinez IPTV** i wybierz własne źródło.
 
